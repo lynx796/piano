@@ -1,0 +1,12 @@
+# Audio -> notes (Basic Pitch, Apache-2.0). Installed with the ONNX runtime instead of TensorFlow:
+# basic-pitch itself goes in with --no-deps (see docker/worker.Dockerfile), these are what it needs.
+onnxruntime>=1.18
+librosa>=0.10
+mir_eval>=0.7
+pretty_midi>=0.2.10
+resampy>=0.2.2,<0.4.3
+scikit-learn>=1.3
+scipy>=1.11
+numpy>=1.26,<3
+# resampy / mir_eval still import pkg_resources (removed in setuptools 81).
+setuptools>=70,<81

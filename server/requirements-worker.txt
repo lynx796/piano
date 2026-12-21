@@ -1,1 +1,2 @@
 music21>=9.1
+pillow>=10

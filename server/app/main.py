@@ -488,11 +488,27 @@ def create_app(settings: config.Settings | None = None) -> FastAPI:
                 resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
             elif not p.startswith("/api/"):
                 resp.headers["Cache-Control"] = "no-cache"
+            if not p.startswith("/api/"):
+                resp.headers.update(SECURITY_HEADERS)
             return resp
 
         app.mount("/", _SpaStatic(directory=s.static_dir, html=True, index=index), name="static")
 
     return app
+
+
+# Everything is served from this origin; nothing external is loaded or contacted.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        "font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; "
+        "manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "Permissions-Policy": "microphone=(self), midi=(self), camera=(), geolocation=(), payment=()",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
 
 
 class _SpaStatic(StaticFiles):

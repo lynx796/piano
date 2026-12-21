@@ -89,3 +89,20 @@ def test_bpm_estimate() -> None:
     beat = 60 / 90
     onsets = [i * beat for i in range(32)] + [i * beat + beat / 2 for i in range(0, 32, 4)]
     assert abs(estimate_bpm(onsets) - 90) <= 3
+
+
+def test_prepare_image_flattens_transparency(tmp_path: Path) -> None:
+    from PIL import Image
+
+    from worker.convert import prepare_image
+
+    im = Image.new("RGBA", (800, 600), (0, 0, 0, 0))  # fully transparent, like a MuseScore PNG export
+    for x in range(100, 700):
+        im.putpixel((x, 300), (0, 0, 0, 255))  # one black "staff line"
+    src = tmp_path / "in.png"
+    im.save(src)
+    out = Image.open(prepare_image(src, tmp_path))
+    assert out.mode == "L"
+    assert max(out.size) == 1600
+    assert out.getpixel((10, 10)) == 255  # background became white, not black
+    assert out.getpixel((800, 600)) < 128  # the line survived

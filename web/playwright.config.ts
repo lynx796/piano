@@ -3,6 +3,8 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+// E2E_BASE_URL runs the suite against an already running server (e.g. the Docker stack).
+const external = process.env.E2E_BASE_URL
 const port = 8765
 const data = mkdtempSync(join(tmpdir(), 'piano-e2e-'))
 const fakeMic = resolve('e2e/fixtures/c4-repeated.wav')
@@ -13,8 +15,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: `http://127.0.0.1:${port}`, trace: 'retain-on-failure' },
-  webServer: {
+  use: { baseURL: external ?? `http://127.0.0.1:${port}`, trace: 'retain-on-failure' },
+  webServer: external ? undefined : {
     command: `${resolve("../server/.venv/bin/python")} -m uvicorn --factory app.main:create_app --app-dir ../server --host 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,

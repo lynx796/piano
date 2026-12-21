@@ -27,7 +27,8 @@ class ImportError_(Exception):
     """A user-facing import failure."""
 
 
-def _run(cmd: list[str], *, cwd: Path | None = None, env: dict[str, str] | None = None) -> None:
+def _run(cmd: list[str], *, cwd: Path | None = None, env: dict[str, str] | None = None,
+         user_msg: str | None = None) -> None:
     try:
         p = subprocess.run(cmd, cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True,
                            timeout=TOOL_TIMEOUT_S)
@@ -36,8 +37,10 @@ def _run(cmd: list[str], *, cwd: Path | None = None, env: dict[str, str] | None 
     except subprocess.TimeoutExpired as e:
         raise ImportError_(f"{Path(cmd[0]).name} took longer than {TOOL_TIMEOUT_S} s") from e
     if p.returncode != 0:
-        tail = (p.stderr or p.stdout or "").strip().splitlines()[-5:]
-        raise ImportError_(f"{Path(cmd[0]).name} failed: " + " | ".join(tail)[:500])
+        tail = (p.stderr or p.stdout or "").strip().splitlines()[-8:]
+        # Details go to the worker log (stderr of this job); the user gets a readable message.
+        print(f"{Path(cmd[0]).name} exited {p.returncode}: " + " | ".join(tail)[:2000], file=sys.stderr)
+        raise ImportError_(user_msg or f"{Path(cmd[0]).name} could not convert this file.")
 
 
 def have_mscore() -> bool:
@@ -88,10 +91,35 @@ def _midi_to_musicxml(src: Path, dest: Path) -> None:
     s.write("musicxml", fp=str(dest))
 
 
+def prepare_image(src: Path, work: Path) -> Path:
+    """Photos and screenshots: apply EXIF rotation, flatten transparency onto white, grayscale."""
+    from PIL import Image, ImageOps
+
+    try:
+        im = Image.open(src)
+        im = ImageOps.exif_transpose(im)
+    except Exception as e:  # noqa: BLE001 - any decoder error means an unusable upload
+        raise ImportError_("This image could not be read. Use PNG or JPEG.") from e
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        bg.alpha_composite(im)
+        im = bg
+    im = im.convert("L")
+    # Audiveris wants roughly 300 dpi; tiny phone screenshots are scaled up.
+    if max(im.size) < 1600:
+        f = 1600 / max(im.size)
+        im = im.resize((round(im.width * f), round(im.height * f)), Image.LANCZOS)
+    out = work / "page.png"
+    im.save(out)
+    return out
+
+
 def _omr_to_musicxml(src: Path, dest: Path, work: Path) -> None:
     out = work / "omr"
     out.mkdir()
-    _run([AUDIVERIS, "-batch", "-export", "-output", str(out), "--", str(src)])
+    _run([AUDIVERIS, "-batch", "-export", "-output", str(out), "--", str(src)],
+         user_msg="Sheet music recognition failed. Clean, printed scores (300 dpi scans or PDFs) work best.")
     mxls = sorted(out.rglob("*.mxl"))
     if not mxls:
         raise ImportError_("No music was recognised in this file. Clean, printed scores work best.")
@@ -134,8 +162,10 @@ def to_musicxml(kind: str, src: Path, dest: Path, work: Path) -> None:
         _music21_to_musicxml(src, dest)
     elif kind == "musescore":
         mscore_convert(src, dest)
-    elif kind in ("pdf", "image"):
+    elif kind == "pdf":
         _omr_to_musicxml(src, dest, work)
+    elif kind == "image":
+        _omr_to_musicxml(prepare_image(src, work), dest, work)
     elif kind == "audio":
         _audio_to_musicxml(src, dest, work)
     else:
@@ -187,8 +217,12 @@ def process(piece_id: str, job_kind: str, s: config.Settings) -> None:
         composer = r["composer"]
         if job_kind == "import":
             # Prefer metadata from the score when the user gave none (title defaults to the file name).
-            if meta.get("title") and r["source_name"] and r["title"] == Path(r["source_name"]).stem:
-                title = meta["title"][:200]
+            meta_title = (meta.get("title") or "").strip()
+            if meta_title.lower().endswith((".xml", ".musicxml", ".mxl", ".mid", ".midi", ".pdf", ".png", ".jpg")) \
+                    or meta_title.lower() in ("score", "untitled", "title", "page"):
+                meta_title = ""
+            if meta_title and r["source_name"] and r["title"] == Path(r["source_name"]).stem:
+                title = meta_title[:200]
             if meta.get("composer") and not composer:
                 composer = meta["composer"][:200]
         conn.execute(

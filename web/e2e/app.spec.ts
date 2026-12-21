@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+const ADMIN = process.env.E2E_ADMIN ?? 'e2e-admin-secret'
+
 type Ev = { type: string; midi: number; source: string }
 
 async function openPiece(page: Page, title: string) {
@@ -70,7 +72,7 @@ test('wait mode blocks on a wrong note and the skip button moves on', async ({ p
 
 test('token: create with the admin token, practise, stats survive a reload', async ({ page, browser }) => {
   await page.goto('/?e2e#/settings')
-  await page.getByPlaceholder(/Admin token/).fill('e2e-admin-secret')
+  await page.getByPlaceholder(/Admin token/).fill(ADMIN)
   await page.getByRole('button', { name: 'Create new token' }).click()
   await expect(page.getByText(/Access token created/)).toBeVisible()
   const token = (await page.locator('.tokenbox .mono').textContent())!.trim()
@@ -156,4 +158,28 @@ test('microphone input reaches the note bus (fake mic playing C4)', async ({ pag
     .filter((e) => e.source === 'mic' && e.type === 'on').map((e) => e.midi))
   const wrong = all.filter((m) => m !== 60)
   expect(wrong.length).toBeLessThanOrEqual(Math.max(1, all.length / 4))
+})
+
+test('strict security headers, and no request leaves the origin', async ({ page }) => {
+  const foreign: string[] = []
+  const violations: string[] = []
+  page.on('request', (r) => {
+    const u = new URL(r.url())
+    if (!['127.0.0.1', 'localhost'].includes(u.hostname) && !u.protocol.startsWith('data') && !u.protocol.startsWith('blob')) foreign.push(r.url())
+  })
+  page.on('console', (m) => m.text().includes('Content Security Policy') && violations.push(m.text()))
+  const res = await page.goto('/#/')
+  expect(res!.headers()['content-security-policy']).toContain("default-src 'self'")
+  expect(res!.headers()['permissions-policy']).toContain('microphone=(self)')
+  await page.getByRole('button', { name: /Für Elise/ }).click()
+  await expect(page.locator('.score svg').first()).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: 'Screen' }).click()
+  await page.getByLabel('Mode').selectOption('listen')
+  await page.getByRole('button', { name: /Start/ }).click()
+  await page.waitForTimeout(1500)
+  await page.getByRole('button', { name: /Stop/ }).click()
+  await page.goto('/#/settings')
+  await page.goto('/#/stats')
+  expect(foreign).toEqual([])
+  expect(violations).toEqual([])
 })

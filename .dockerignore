@@ -1,0 +1,17 @@
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+web/dist
+web/test-results
+web/playwright-report
+web/e2e
+web/scripts
+web/tests
+server/tests
+recordings
+data
+.env
+*.local
+.DS_Store

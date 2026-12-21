@@ -1,0 +1,40 @@
+# Piano companion. Copy .env.example to .env, then: docker compose up -d --build
+name: piano
+
+services:
+  app:
+    build: { context: ., dockerfile: docker/app.Dockerfile }
+    image: piano-app:latest
+    env_file: .env
+    volumes:
+      - piano-data:/data
+    ports:
+      # Only reachable from the host; Nginx proxies the public subdomain to it.
+      - "127.0.0.1:${PIANO_PORT:-8090}:8000"
+    mem_limit: 256m
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  worker:
+    build: { context: ., dockerfile: docker/worker.Dockerfile }
+    image: piano-worker:latest
+    env_file: .env
+    volumes:
+      - piano-data:/data
+    depends_on:
+      app: { condition: service_healthy }
+    # Conversions may spike (Audiveris / Basic Pitch); one job at a time, hard cap here.
+    mem_limit: ${PIANO_WORKER_MEM:-3g}
+    memswap_limit: ${PIANO_WORKER_MEM:-3g}
+    cpus: ${PIANO_WORKER_CPUS:-2}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # No network needed at runtime: imports are converted locally.
+    network_mode: none
+
+volumes:
+  piano-data:
