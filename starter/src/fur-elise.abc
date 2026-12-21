@@ -1,0 +1,12 @@
+%piano-difficulty 4
+X:1
+T:Für Elise (opening)
+C:Ludwig van Beethoven
+M:3/8
+L:1/16
+Q:3/8=40
+K:Am
+V:1 clef=treble
+e^d | e^de B=dc | A2 z CEA | B2 z E^GB | c2 z Ee^d | e^de B=dc | A2 z CEA | B2 z EcB | A4 z2 |]
+V:2 clef=bass
+z2 | z6 | A,,E,A, z3 | E,,E,^G, z3 | A,,E,A, z3 | z6 | A,,E,A, z3 | E,,E,^G, z3 | A,,E,A, z3 |]

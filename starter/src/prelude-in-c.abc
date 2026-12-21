@@ -1,0 +1,12 @@
+%piano-difficulty 4
+X:1
+T:Prelude in C (opening bars)
+C:Johann Sebastian Bach, BWV 846
+M:4/4
+L:1/16
+Q:1/4=60
+K:C
+V:1 clef=treble
+z2 Gce Gce z2 Gce Gce | z2 Adf Adf z2 Adf Adf | z2 Gdf Gdf z2 Gdf Gdf | z2 Gce Gce z2 Gce Gce |]
+V:2 clef=bass
+[C,E,]8 [C,E,]8 | [C,D,]8 [C,D,]8 | [B,,D,]8 [B,,D,]8 | [C,E,]8 [C,E,]8 |]

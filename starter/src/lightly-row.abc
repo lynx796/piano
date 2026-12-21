@@ -1,0 +1,11 @@
+%piano-difficulty 1.5
+X:1
+T:Lightly Row
+C:Traditional
+M:4/4
+L:1/4
+Q:1/4=104
+K:C
+V:1 clef=treble
+G E E2 | F D D2 | C D E F | G G G2 | G E E2 | F D D2 | C E G G | C4 |
+D D D D | D E F2 | E E E E | E F G2 | G E E2 | F D D2 | C E G G | C4 |]

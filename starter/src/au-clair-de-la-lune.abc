@@ -1,0 +1,11 @@
+%piano-difficulty 1.5
+X:1
+T:Au clair de la lune
+C:Traditional
+M:4/4
+L:1/4
+Q:1/4=96
+K:C
+V:1 clef=treble
+C C C D | E2 D2 | C E D D | C4 | C C C D | E2 D2 | C E D D | C4 |
+D D D D | A,2 A,2 | D C B, A, | G,4 | C C C D | E2 D2 | C E D D | C4 |]

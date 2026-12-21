@@ -1,0 +1,14 @@
+%piano-difficulty 2.5
+X:1
+T:Amazing Grace
+C:Traditional
+M:3/4
+L:1/4
+Q:1/4=84
+K:G
+V:1 clef=treble
+D | G2 B/G/ | B2 A | G2 E | D2 D | G2 B/G/ | B2 A/B/ | d3- | d2 B |
+d2 B/G/ | B2 A | G2 E | D2 D | G2 B/G/ | B2 A | G3- | G2 |]
+V:2 clef=bass
+z | G,,3 | G,,3 | C,3 | G,,3 | G,,3 | G,,3 | D,3 | D,3 |
+G,,3 | G,,3 | C,3 | G,,3 | G,,3 | D,3 | G,,3- | G,,2 |]

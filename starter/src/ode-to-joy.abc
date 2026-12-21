@@ -1,0 +1,12 @@
+%piano-difficulty 2
+X:1
+T:Ode to Joy
+C:Ludwig van Beethoven (arr.)
+M:4/4
+L:1/4
+Q:1/4=100
+K:C
+V:1 clef=treble
+E E F G | G F E D | C C D E | E3/2 D/ D2 | E E F G | G F E D | C C D E | D3/2 C/ C2 |]
+V:2 clef=bass
+C,4 | G,,4 | C,4 | G,,4 | C,4 | G,,4 | C,4 | G,,2 C,2 |]
